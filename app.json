@@ -3,22 +3,16 @@
     "name": "dashcam-mobile",
     "slug": "dashcam-mobile",
     "version": "1.0.0",
-
     "web": {
       "favicon": "./assets/favicon.png"
     },
-
     "experiments": {
       "tsconfigPaths": true
     },
-
-    "plugins": [],
-
-    "orientation": "portrait",
+    "plugins": ["expo-video"],
+    "orientation": "default",
     "icon": "./assets/icon.png",
-
     "userInterfaceStyle": "light",
-
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
