@@ -13,13 +13,27 @@ import { Ionicons } from '@expo/vector-icons';
 type VideoPlayerScreenProps = NativeStackScreenProps<RootStackParamList, 'VideoPlayer'>;
 
 export function VideoPlayerScreen({ route, navigation }: VideoPlayerScreenProps) {
-  const { video } = route.params;
+  const { video: initialVideo } = route.params;
+  const [video, setVideo] = useState(initialVideo);
   const url = `${API_BASE_URL}/api/videos/${video.name}/stream`;
   const [showMenu, setShowMenu] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const slideAnim = useRef(new Animated.Value(300)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  // Pass lock state back to Home when navigating away
+  useEffect(() => {
+    return () => {
+      // On unmount, update Home screen if lock state changed
+      if (video.locked !== initialVideo.locked) {
+        navigation.navigate('Home', {
+          lockedVideoName: video.name,
+          lockedState: video.locked,
+        } as any);
+      }
+    };
+  }, [video.locked, initialVideo.locked, video.name, navigation]);
 
   useEffect(() => {
     if (showMenu) {
@@ -110,7 +124,7 @@ export function VideoPlayerScreen({ route, navigation }: VideoPlayerScreenProps)
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            const delUrl = `${API_BASE_URL}/api/videos/${video.name}/`;
+            const delUrl = `${API_BASE_URL}/api/videos/${video.name}`;
             const response = await fetch(delUrl, {
               method: 'DELETE',
             });
@@ -119,7 +133,10 @@ export function VideoPlayerScreen({ route, navigation }: VideoPlayerScreenProps)
               Alert.alert('Success', 'Video deleted successfully!', [
                 {
                   text: 'OK',
-                  onPress: () => navigation.goBack(),
+                  onPress: () => {
+                    // Navigate back with the deleted video name
+                    navigation.navigate('Home', { deletedVideoName: video.name } as any);
+                  },
                 },
               ]);
             } else if (response.status === 403) {
@@ -139,25 +156,50 @@ export function VideoPlayerScreen({ route, navigation }: VideoPlayerScreenProps)
     );
   };
 
+  const handleLock = async () => {
+    setShowMenu(false);
+    try {
+      const newLockedState = !video.locked;
+      const response = await fetch(`${API_BASE_URL}/api/videos/${video.name}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          locked: newLockedState,
+        }),
+      });
+
+      if (response.ok) {
+        // Update local video state
+        setVideo({ ...video, locked: newLockedState });
+        
+        Alert.alert(
+          'Success',
+          `Video ${newLockedState ? 'locked' : 'unlocked'} successfully!`
+        );
+      } else if (response.status === 404) {
+        Alert.alert('Error', 'Video not found.');
+      } else if (response.status === 500) {
+        const message = await response.text();
+        Alert.alert('Error', message || 'Server error. Please try again in a bit.');
+      } else {
+        Alert.alert('Error', 'Failed to update video. Please try again.');
+      }
+    } catch (error) {
+      console.error('Lock error:', error);
+      Alert.alert('Error', 'Failed to update video. Please try again.');
+    }
+  };
+
   return (
     <View className="flex-1 bg-black">
-      <View className="absolute top-0 right-0 left-0" style={{ paddingTop: 48, zIndex: 50 }}>
-        <View className="flex-row items-center justify-between px-4">
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            className="rounded-full bg-black/50 px-4 py-2">
-            <Text className="font-semibold text-white">← Back</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => setShowMenu(true)}
-            className="rounded-full bg-black/50 p-2">
-            <Ionicons name="ellipsis-vertical" size={24} color="white" />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <VideoPlayer videoUrl={url} videoTitle={stripExtension(video.name)} />
+      <VideoPlayer
+        videoUrl={url}
+        videoTitle={stripExtension(video.name)}
+        onBack={() => navigation.goBack()}
+        onMenuPress={() => setShowMenu(true)}
+      />
 
       {isVisible && (
         <Animated.View
@@ -194,6 +236,19 @@ export function VideoPlayerScreen({ route, navigation }: VideoPlayerScreenProps)
               />
               <Text className={`ml-4 text-lg ${downloading ? 'text-gray-400' : 'text-black'}`}>
                 {downloading ? 'Downloading...' : 'Download Video'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={handleLock}
+              className="flex-row items-center border-b border-gray-200 p-4">
+              <Ionicons
+                name={video.locked ? 'lock-open-outline' : 'lock-closed-outline'}
+                size={24}
+                color="#3B82F6"
+              />
+              <Text className="ml-4 text-lg text-blue-600">
+                {video.locked ? 'Unlock Video' : 'Lock Video'}
               </Text>
             </TouchableOpacity>
 

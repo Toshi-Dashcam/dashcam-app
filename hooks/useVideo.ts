@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Video, VideosResponse } from '../types/video';
 
-export const API_BASE_URL = 'http://10.0.0.33:3000';
+export const API_BASE_URL = 'http://10.0.0.143:3000';
 
 export function useVideos() {
   const [videos, setVideos] = useState<Video[]>([]);

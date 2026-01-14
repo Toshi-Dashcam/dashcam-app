@@ -8,7 +8,7 @@ import { VideoPlayerScreen } from 'components/views/VideoPlayerScreen';
 import { Video } from 'types/video';
 
 export type RootStackParamList = {
-  Home: undefined;
+  Home: { deletedVideoName?: string; lockedVideoName?: string; lockedState?: boolean } | undefined;
   VideoPlayer: {
     video: Video;
   };

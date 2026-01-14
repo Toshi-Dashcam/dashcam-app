@@ -14,9 +14,11 @@ import { SeekBar } from './SeekBar';
 export interface VideoPlayerProps {
   videoUrl: string;
   videoTitle?: string;
+  onBack?: () => void;
+  onMenuPress?: () => void;
 }
 
-export function VideoPlayer({ videoUrl, videoTitle }: VideoPlayerProps) {
+export function VideoPlayer({ videoUrl, videoTitle, onBack, onMenuPress }: VideoPlayerProps) {
   const [buffering, setBuffering] = useState(false);
   const [progress, setProgress] = useState({ currentTime: 0, duration: 0 });
   const [isSeeking, setIsSeeking] = useState(false);
@@ -130,6 +132,38 @@ export function VideoPlayer({ videoUrl, videoTitle }: VideoPlayerProps) {
 
       {showControls && (
         <>
+          {/* Top controls - Back button and Menu */}
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                zIndex: 15,
+                justifyContent: 'flex-start',
+                pointerEvents: 'box-none',
+              },
+            ]}>
+            <View style={{ paddingTop: 48, paddingHorizontal: 16 }}>
+              <View className="flex-row items-center justify-between">
+                {onBack && (
+                  <TouchableOpacity
+                    onPress={onBack}
+                    className="rounded-full bg-black/50 px-4 py-2">
+                    <Text className="font-semibold text-white">← Back</Text>
+                  </TouchableOpacity>
+                )}
+
+                {onMenuPress && (
+                  <TouchableOpacity
+                    onPress={onMenuPress}
+                    className="rounded-full bg-black/50 p-2">
+                    <Ionicons name="ellipsis-vertical" size={24} color="white" />
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          </View>
+
+          {/* Center play/pause button */}
           <View
             style={[
               StyleSheet.absoluteFill,
@@ -154,6 +188,7 @@ export function VideoPlayer({ videoUrl, videoTitle }: VideoPlayerProps) {
             </TouchableOpacity>
           </View>
 
+          {/* Bottom controls - Title and SeekBar */}
           <View
             style={[
               StyleSheet.absoluteFill,
